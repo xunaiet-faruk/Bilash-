@@ -56,9 +56,30 @@ export const post = (path, body = {}) => api(path, { method: "POST", body });
 export const put = (path, body = {}) => api(path, { method: "PUT", body });
 export const del = (path) => api(path, { method: "DELETE" });
 
+// shrink makes a large photo small enough to send: the host refuses requests over 4.5 MB.
+// A photo the browser can't open is sent as it is, and the API explains what is wrong.
+async function shrink(file) {
+  if (file.size <= 4e6 || file.type === "image/gif") return file;
+  let img;
+  try { img = await createImageBitmap(file); } catch { return file; }
+  const canvas = document.createElement("canvas");
+  for (const side of [2400, 1600]) {
+    const scale = Math.min(1, side / Math.max(img.width, img.height));
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; // JPEG has no transparency
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.88));
+    if (blob && blob.size <= 4e6) return new File([blob], "photo.jpg", { type: "image/jpeg" });
+  }
+  return file;
+}
+
 export async function uploadImage(file, path = "/uploads") {
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", await shrink(file));
   return api(path, { method: "POST", body: form });
 }
 
