@@ -1,0 +1,98 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Banknote, CreditCard, Lock, ShoppingBag, Tag, Wallet } from "lucide-react";
+import { useAuth, useCart, useSite } from "../providers";
+import { Button, Card, Empty, Input, Loading, Textarea, cx, useAction, useApi } from "../ui";
+import AddressFields, { blankAddress } from "./AddressForm";
+import { CartLine } from "./CartDrawer";
+import { taka } from "@/app/lib/format";
+import { api, post } from "@/app/lib/api";
+
+const ICON = { COD: Banknote, SSLCOMMERZ: CreditCard, WALLET: Wallet };
+
+export default function Checkout() {
+  const router = useRouter();
+  const site = useSite();
+  const { user } = useAuth();
+  const { items, ready, reload } = useCart();
+  const saved = useApi("/addresses");
+  const wallet = useApi("/wallet");
+  const shop = useApi("/site");
+  const [address, setAddress] = useState({ ...blankAddress, recipient_name: user.full_name || "", recipient_phone: user.phone || "" });
+  const [method, setMethod] = useState("COD");
+  const [note, setNote] = useState("");
+  const [code, setCode] = useState("");
+  const [coupon, setCoupon] = useState("");
+  const [quote, setQuote] = useState(null);
+  const [failed, setFailed] = useState("");
+  const [busy, run] = useAction();
+  const key = useRef("");
+  const [done, setDone] = useState(false);
+
+  useEffect(() => { const a = saved.data?.find((x) => x.is_default) || saved.data?.[0]; if (a) setAddress(Object.fromEntries(Object.keys(blankAddress).map((k) => [k, a[k] || ""]))); }, [saved.data]); // eslint-disable-line react-hooks/set-state-in-effect
+  const sum = items.map((i) => `${i.sku_id}:${i.quantity}`).join();
+  useEffect(() => {
+    if (!sum) return;
+    const c = new AbortController();
+    api(`/cart?${new URLSearchParams({ district: address.district, coupon })}`, { signal: c.signal }).then((q) => { setQuote(q); setFailed(""); }, (e) => { if (e.name !== "AbortError") setFailed(e.message); });
+    return () => c.abort();
+  }, [sum, address.district, coupon]);
+  // One key per version of the order, so a double click or a retry can't order twice.
+  useEffect(() => { key.current = crypto.randomUUID(); }, [sum, coupon, method, address.district]);
+
+  if (done || !ready) return <Loading />;
+  if (!items.length) return <Empty icon={ShoppingBag} title="Your cart is empty" text="Add a product before checking out."><Button href="/shop">Browse products</Button></Empty>;
+
+  const total = quote?.total ?? 0;
+  const problem = items.some((i) => !i.available || i.stock < i.quantity);
+  const noCod = quote?.items.some((i) => !i.cod);
+  const available = Number(wallet.data?.balance.available || 0);
+  const why = { COD: noCod ? "Something in your cart can't be paid on delivery" : "", WALLET: available < total ? `Your balance is ${taka(available)}` : "" };
+  const place = (e) => {
+    e.preventDefault();
+    if (why[method]) return;
+    run(async () => {
+      try {
+        const r = await post("/checkout", { address, payment_method: method, coupon_code: quote.coupon || "", note, idempotency_key: key.current, expected_total: total });
+        setDone(true);
+        if (r.redirect_url) { location.assign(r.redirect_url); return; }
+        const q = new URLSearchParams({ order: r.order.order_number });
+        if (r.payment_error) q.set("payment", "failed");
+        router.replace(`/checkout/complete?${q}`);
+        reload();
+      } catch (err) {
+        if (err.status === 409) { reload(); setQuote(await api(`/cart?${new URLSearchParams({ district: address.district, coupon })}`)); }
+        throw err;
+      }
+    });
+  };
+  return (
+    <form onSubmit={place} className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <h1 className="text-2xl font-bold tracking-tight text-brand-navy sm:text-4xl">Checkout</h1>
+      {site.maintenance_mode === "true" && <p role="alert" className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">{site.maintenance_message || "Checkout is paused for a short time."}</p>}
+      <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+        <div className="space-y-6">
+          <Card title="Delivery address">
+            {saved.data?.length > 0 && <div className="mb-5 flex flex-wrap gap-2">{saved.data.map((a) => { const on = a.address_line1 === address.address_line1 && a.district === address.district && a.recipient_phone === address.recipient_phone; return <button type="button" key={a.id} aria-pressed={on} onClick={() => setAddress(Object.fromEntries(Object.keys(blankAddress).map((k) => [k, a[k] || ""])))} className={cx("max-w-full rounded-xl border px-4 py-2.5 text-left text-sm", on ? "border-brand-orange bg-orange-50/60" : "border-slate-300 hover:border-slate-400")}><b className="font-semibold">{a.label}</b><span className="block truncate text-xs text-slate-600">{a.address_line1}, {a.district}</span></button>; })}</div>}
+            <AddressFields value={address} onChange={setAddress} />
+            <Textarea wrap="mt-4" label="Note for the rider (optional)" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+          </Card>
+          <Card title="Payment">
+            <div className="grid gap-3">{(shop.data?.payment_methods || []).map((m) => { const I = ICON[m.code] || CreditCard; const w = why[m.code]; return <label key={m.code} className={cx("flex items-center gap-4 rounded-2xl border p-4 transition", w ? "opacity-60" : "cursor-pointer", method === m.code ? "border-brand-orange bg-orange-50/60 ring-1 ring-brand-orange" : "border-slate-300 hover:border-slate-400")}><input type="radio" name="pay" checked={method === m.code} disabled={!!w} onChange={() => setMethod(m.code)} className="h-4 w-4 accent-brand-orange-dark" /><I className="h-6 w-6 text-brand-navy" aria-hidden /><span className="min-w-0"><span className="block text-sm font-semibold">{m.name}</span><span className="block text-xs text-slate-600">{w || m.hint}</span></span></label>; })}{!shop.data && <Loading rows={2} />}</div>
+          </Card>
+        </div>
+        <Card title="Your order" className="lg:sticky lg:top-28 lg:self-start">
+          <ul className="-my-4 max-h-80 divide-y divide-slate-100 overflow-y-auto overflow-x-hidden">{items.map((i) => <CartLine key={i.sku_id} i={i} />)}</ul>
+          <div className="mt-6 border-t border-slate-100 pt-5"><div className="flex gap-2"><Input aria-label="Coupon code" placeholder="Coupon code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); setCoupon(code.trim()); } }} /><Button variant="outline" onClick={() => setCoupon(code.trim())}>Apply</Button></div>
+            {quote?.coupon && <p className="mt-2 flex items-center gap-1.5 text-sm text-emerald-700"><Tag className="h-4 w-4" />{quote.coupon} applied <button type="button" className="ml-auto text-slate-600 underline" onClick={() => { setCoupon(""); setCode(""); }}>Remove</button></p>}{coupon && quote?.coupon_error && <p role="alert" className="mt-2 text-sm text-red-700">{quote.coupon_error}</p>}</div>
+          <dl className="mt-5 space-y-2.5 text-sm">{[["Subtotal", taka(quote?.subtotal)], ["Delivery", address.district ? (quote?.shipping ? taka(quote.shipping) : "Free") : "Choose a district"], quote?.discount > 0 && ["Discount", `-${taka(quote.discount)}`]].filter(Boolean).map(([a, b]) => <div key={a} className="flex justify-between"><dt className="text-slate-600">{a}</dt><dd className="font-medium">{b}</dd></div>)}<div className="flex items-baseline justify-between border-t border-slate-200 pt-4"><dt className="font-semibold">Total</dt><dd className="text-2xl font-bold text-brand-navy">{quote ? taka(address.district ? total : total - quote.shipping) : "…"}</dd></div></dl>
+          {(failed || problem) && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{failed || "Fix the items marked above to continue."}</p>}
+          <Button type="submit" size="lg" busy={busy} disabled={!quote || problem || !!failed || !!why[method] || site.maintenance_mode === "true"} className="mt-5 w-full">{method === "SSLCOMMERZ" ? "Continue to payment" : "Place order"}</Button>
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-500"><Lock className="h-3.5 w-3.5" />Sellers are paid only after delivery</p>
+        </Card>
+      </div>
+    </form>
+  );
+}

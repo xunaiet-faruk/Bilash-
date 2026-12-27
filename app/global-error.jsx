@@ -1,0 +1,2 @@
+"use client";
+export default function GlobalError({ reset }) { return <html lang="en"><body style={{ fontFamily: "system-ui", display: "grid", placeItems: "center", minHeight: "100vh", margin: 0, textAlign: "center" }}><div><h1>Something went wrong</h1><p>Please try again in a moment.</p><button onClick={reset} style={{ padding: "12px 24px", borderRadius: 99, border: 0, background: "#12203D", color: "#fff" }}>Try again</button></div></body></html>; }

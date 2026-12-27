@@ -1,13 +1,50 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-geist-sans), var(--font-bangla), system-ui, sans-serif;
+  --font-display: var(--font-geist-sans), var(--font-bangla), system-ui, sans-serif;
+}
+
 @theme {
   --color-brand-navy: #12203D;
   --color-brand-navy-light: #1C2F52;
   --color-brand-orange: #FF5A1F;
-  --color-brand-orange-dark: #E04713;
+  --color-brand-orange-dark: #D9430F;
   --color-brand-teal: #0FA98A;
+  --color-brand-teal-dark: #0A7A64;
   --color-brand-cream: #FFF9F2;
 
   --color-ink: #1B1F27;
   --color-line: #E7E1D6;
+
+  --animate-rise: rise 0.45s ease-out both;
+  --animate-fade: fade 0.2s ease-out both;
+  --animate-slide: slide 0.25s ease-out both;
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slide { from { transform: translateX(100%); } to { transform: none; } }
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white text-ink font-sans; }
+  button:not(:disabled), [role="button"], select, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-brand-orange); outline-offset: 2px; }
+  input, select, textarea { font-size: 16px; }
+  @media (min-width: 640px) { input, select, textarea { font-size: 14px; } }
+}
+
+@layer utilities {
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .tnum { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  main { padding: 0 !important; }
 }

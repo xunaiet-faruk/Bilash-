@@ -1,30 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import Navbar from "./Navbar/Navbar";
-import Footer from "./Footer/Footer";
-import FloatingCart from "./shared/FloatingCart";
+import Navbar from "./shop/Navbar";
+import Footer from "./shop/Footer";
+import CartDrawer from "./shop/CartDrawer";
 
-const AUTH_PATHS = ["/login", "/register"];
+const BARE = /^\/(login|register|forgot-password|admin|vendor\/dashboard|reseller\/dashboard)(\/|$)/;
 
 export default function AppShell({ children }) {
-  const pathname = usePathname();
-  const isAuthPage = AUTH_PATHS.includes(pathname);
-  const isDashboardPage =
-    pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/reseller");
-
-  if (isAuthPage || isDashboardPage) {
-    return children;
-  }
-
-  return (
-    <>
-      <Navbar />
-      {children}
-      <FloatingCart />
-      <Footer />
-    </>
-  );
+  if (BARE.test(usePathname())) return children;
+  return <><Navbar /><main id="main" className="flex-1">{children}</main><Footer /><CartDrawer /></>;
 }
