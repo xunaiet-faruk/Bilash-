@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Bilash website
 
-## Getting Started
+Next.js storefront and dashboards for the Bilash marketplace. Data comes from the Go API, which lives in its own repository.
 
-First, run the development server:
+## Run it locally
+
+Start the API first, then:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local    # set PROXY_SECRET to the same value as the API
+npm install
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Settings
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+| Name | What it is |
+|---|---|
+| `BACKEND_URL` | Address of the API. Only this server uses it. |
+| `PROXY_SECRET` | Shared with the API, so it can tell visitors apart |
+| `NEXT_PUBLIC_SITE_URL` | Public address of this website |
+| `NEXT_PUBLIC_IMAGE_HOSTS` | Hosts product photos may come from, separated by commas |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Where things are
 
-## Learn More
+| Path | Who it is for |
+|---|---|
+| `/` | Shoppers |
+| `/account` | Customers |
+| `/vendor/dashboard` | Vendors |
+| `/reseller/dashboard` | Resellers |
+| `/admin/dashboard` | Staff |
 
-To learn more about Next.js, take a look at the following resources:
+Shared parts are in `app/component`: `shop` for the store, `dash` for the dashboards and `ui` for buttons, fields and tables.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Before you push
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run lint
+npm run build
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The API must be running and reachable at `BACKEND_URL` during the build, because the homepage is rendered then.

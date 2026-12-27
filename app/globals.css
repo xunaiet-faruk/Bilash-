@@ -1,13 +1,97 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-body), var(--font-bangla), system-ui, sans-serif;
+  --font-display: var(--font-title), var(--font-bangla), Georgia, serif;
+}
+
 @theme {
+  --breakpoint-wide: 87.5rem;
+  --breakpoint-3xl: 120rem;
   --color-brand-navy: #12203D;
   --color-brand-navy-light: #1C2F52;
   --color-brand-orange: #FF5A1F;
-  --color-brand-orange-dark: #E04713;
+  --color-brand-orange-dark: #D9430F;
   --color-brand-teal: #0FA98A;
+  --color-brand-teal-dark: #0A7A64;
   --color-brand-cream: #FFF9F2;
 
   --color-ink: #1B1F27;
   --color-line: #E7E1D6;
+
+  --ease-soft: cubic-bezier(0.25, 0.7, 0.25, 1);
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --default-transition-duration: 250ms;
+  --default-transition-timing-function: var(--ease-soft);
+
+  --animate-rise: rise 0.45s ease-out both;
+  --animate-hero: hero 1.6s var(--ease-soft) both;
+  --animate-up: up 0.8s var(--ease-soft) both;
+  --animate-bump: bump 0.35s var(--ease-soft);
+  --animate-roll: roll 0.3s var(--ease-soft);
+  --animate-breathe: breathe 2.8s ease-out infinite;
+  --animate-typing: typing 1.3s ease-in-out infinite;
+  --animate-fade: fade 0.2s ease-out both;
+  --animate-slide: slide 0.25s ease-out both;
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slide { from { transform: translateX(100%); } to { transform: none; } }
+  @keyframes hero { from { opacity: 0.4; transform: scale(1.07); } }
+  @keyframes up { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes bump { 40% { transform: scale(1.3); } }
+  @keyframes roll { from { opacity: 0; transform: translateY(70%); } }
+  @keyframes breathe { 0% { opacity: 0.45; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes typing { 0%, 60%, 100% { opacity: 0.45; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+}
+
+@layer base {
+  /* Same size up to 1600px wide, then everything grows evenly: about 21px on 2K and 28px on 4K. */
+  html { font-size: max(100%, calc(100% + (100vw - 1600px) * 0.0054)); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white text-ink font-sans; }
+  button:not(:disabled), [role="button"], select, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-brand-orange); outline-offset: 2px; }
+  input, select, textarea { font-size: 1rem; }
+  input[type="number"] { appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+  @media (min-width: 640px) { input, select, textarea { font-size: 0.875rem; } }
+}
+
+@layer utilities {
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .thin-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; scrollbar-gutter: stable; }
+  .thin-scroll:hover, .thin-scroll:focus-within { scrollbar-color: #cbd5e1 transparent; }
+  .title { font-family: var(--font-title), var(--font-bangla), Georgia, serif; font-weight: 500; letter-spacing: -0.02em; }
+  .press { transition: transform 0.18s var(--ease-soft), background-color 0.25s, border-color 0.25s, color 0.25s; }
+  .press:active { transform: scale(0.96); }
+  .tnum { font-variant-numeric: tabular-nums; }
+}
+
+/* Page titles in the shop. Dashboards keep the plain font. */
+.shop h1 { font-family: var(--font-title), var(--font-bangla), Georgia, serif; font-weight: 500; letter-spacing: -0.02em; }
+
+/* Cards lift in as they scroll into view. Browsers without support show them at once. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(28px) scale(0.985); } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  main { padding: 0 !important; }
+}
+
+/* The one page width: full screen with an even margin on both sides. */
+@utility wrap {
+  width: 100%;
+  padding-inline: 1rem;
+  @media (width >= 40rem) { padding-inline: 1.5rem; }
+  @media (width >= 64rem) { padding-inline: 2rem; }
+  @media (width >= 87.5rem) { padding-inline: 2.5rem; }
 }
