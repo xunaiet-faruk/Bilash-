@@ -62,10 +62,10 @@ const BTN = {
   ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
   danger: "bg-red-600 text-white hover:bg-red-700",
 };
-const SIZE = { sm: "h-9 px-3.5 text-[13px]", md: "h-11 px-5 text-sm", lg: "h-12 px-7 text-[15px]", icon: "h-10 w-10" };
+const SIZE = { sm: "h-9 px-3.5 text-[0.8125rem]", md: "h-11 px-5 text-sm", lg: "h-12 px-7 text-[0.9375rem]", icon: "h-10 w-10" };
 
 export function Button({ variant = "primary", size = "md", busy, className, children, href, type = "button", disabled, ...rest }) {
-  const c = cx("inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition disabled:cursor-not-allowed disabled:opacity-50", BTN[variant], SIZE[size], className);
+  const c = cx("inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold press disabled:cursor-not-allowed disabled:opacity-50", BTN[variant], SIZE[size], className);
   if (href) return <Link href={href} className={c} {...rest}>{children}</Link>;
   return (
     <button type={type} className={c} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
@@ -85,7 +85,7 @@ export const Status = ({ value }) => { const [label, tone] = STATUS[value] || [h
 export function Stars({ value = 0, size = 14 }) {
   return (
     <span className="inline-flex" role="img" aria-label={`${Number(value).toFixed(1)} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((i) => <Star key={i} width={size} height={size} className={i <= Math.round(value) ? "fill-amber-400 text-amber-400" : "fill-slate-200 text-slate-200"} aria-hidden />)}
+      {[1, 2, 3, 4, 5].map((i) => <Star key={i} style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} className={i <= Math.round(value) ? "fill-amber-400 text-amber-400" : "fill-slate-200 text-slate-200"} aria-hidden />)}
     </span>
   );
 }
@@ -93,13 +93,13 @@ export function Stars({ value = 0, size = 14 }) {
 /* ── Images ───────────────────────────────────────────────────────────── */
 
 const HOSTS = (process.env.NEXT_PUBLIC_IMAGE_HOSTS || "images.unsplash.com").split(",").map((h) => h.trim());
-const known = (src) => { if (src.startsWith("/")) return true; try { return HOSTS.includes(new URL(src).hostname); } catch { return false; } };
+export const isKnownImage = (src) => { if (src.startsWith("/")) return true; try { return HOSTS.includes(new URL(src).hostname); } catch { return false; } };
 
 // Img fills its (relative, sized) parent and falls back to a placeholder.
 export function Img({ src, alt = "", sizes = "200px", className, priority }) {
   const [bad, setBad] = useState(null);
   if (!src || bad === src) return <span className="absolute inset-0 grid place-items-center bg-slate-100 text-slate-300"><ImagePlus className="h-1/4 max-h-10 w-1/4 max-w-10" aria-hidden /></span>;
-  return <Image src={src} alt={alt} fill sizes={sizes} preload={priority} unoptimized={!known(src)} onError={() => setBad(src)} className={cx("object-cover", className)} />;
+  return <Image src={src} alt={alt} fill sizes={sizes} preload={priority} unoptimized={!isKnownImage(src)} onError={() => setBad(src)} className={cx("object-cover", className)} />;
 }
 
 // With a name and no photo it shows the initials, for stores and people.
@@ -111,7 +111,7 @@ export const Thumb = ({ src, alt, name, className = "h-12 w-12" }) => !src && na
 
 export const Card = ({ title, action, children, className, pad = true }) => (
   <section className={cx("min-w-0 rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.03]", className)}>
-    {title && <header className="flex min-h-14 items-center justify-between gap-3 border-b border-slate-100 px-5 py-3"><h2 className="text-[15px] font-semibold text-slate-900">{title}</h2>{action}</header>}
+    {title && <header className="flex min-h-14 items-center justify-between gap-3 border-b border-slate-100 px-5 py-3"><h2 className="text-[0.9375rem] font-semibold text-slate-900">{title}</h2>{action}</header>}
     <div className={pad ? "p-5" : ""}>{children}</div>
   </section>
 );
@@ -149,7 +149,7 @@ export function Load({ of, children, rows }) {
 export const field = "block w-full rounded-xl border border-slate-300 bg-white px-3.5 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 disabled:bg-slate-50 disabled:text-slate-500";
 
 export function Field({ label, hint, children, className }) {
-  return <label className={cx("block min-w-0", className)}><span className="mb-1.5 block text-[13px] font-medium text-slate-700">{label}</span>{children}{hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}</label>;
+  return <label className={cx("block min-w-0", className)}><span className="mb-1.5 block text-[0.8125rem] font-medium text-slate-700">{label}</span>{children}{hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}</label>;
 }
 export const Input = ({ label, hint, wrap, className, ...p }) => { const el = <input className={cx(field, "h-11", className)} {...p} />; return label ? <Field label={label} hint={hint} className={wrap}>{el}</Field> : el; };
 export const Textarea = ({ label, hint, wrap, className, ...p }) => { const el = <textarea rows={4} className={cx(field, "py-2.5", className)} {...p} />; return label ? <Field label={label} hint={hint} className={wrap}>{el}</Field> : el; };
@@ -180,7 +180,7 @@ export function Modal({ open, onClose, title, children, wide }) {
       {open && (
         <div className="flex max-h-[88dvh] flex-col">
           <header className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4"><h2 id={id} className="text-base font-semibold">{title}</h2><button type="button" onClick={onClose} aria-label="Close" className="-mr-1 grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button></header>
-          <div className="overflow-y-auto p-5">{children}</div>
+          <div className="relative overflow-y-auto p-5">{children}</div>
         </div>
       )}
     </dialog>
@@ -210,7 +210,7 @@ export function ImageInput({ label, value, onChange, hint, wide }) {
   const [busy, run] = useAction();
   return (
     <div>
-      <span className="mb-1.5 block text-[13px] font-medium text-slate-700">{label}</span>
+      <span className="mb-1.5 block text-[0.8125rem] font-medium text-slate-700">{label}</span>
       <div className="flex items-center gap-3">
         <label className={cx("relative grid cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-400 transition focus-within:border-brand-orange hover:border-brand-orange", wide ? "h-24 w-48" : "h-24 w-24")}>
           {value ? <Img src={value} alt="" sizes="200px" /> : busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-6 w-6" aria-hidden />}
@@ -265,7 +265,7 @@ export function Table({ columns, rows, empty, onRow }) {
 }
 
 export function Tabs({ value, onChange, items }) {
-  return <div role="group" aria-label="Filter" className="no-scrollbar -mx-1 flex max-w-full gap-1 overflow-x-auto px-1 py-1">{items.map(([v, l]) => <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)} className={cx("h-9 shrink-0 rounded-full px-4 text-[13px] font-medium transition", value === v ? "bg-brand-navy text-white" : "bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-slate-900")}>{l}</button>)}</div>;
+  return <div role="group" aria-label="Filter" className="no-scrollbar -mx-1 flex max-w-full gap-1 overflow-x-auto px-1 py-1">{items.map(([v, l]) => <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)} className={cx("h-9 shrink-0 rounded-full px-4 text-[0.8125rem] font-medium transition", value === v ? "bg-brand-navy text-white" : "bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-slate-900")}>{l}</button>)}</div>;
 }
 
 // List is a searchable, filterable, paginated table bound to one endpoint.

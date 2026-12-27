@@ -15,7 +15,7 @@ const safe = (n) => (n && /^\/(?![/\\])/.test(n) ? n : null);
 
 export const Password = ({ label = "Password", hint, ...p }) => {
   const [show, setShow] = useState(false);
-  return <label className="block"><span className="mb-1.5 block text-[13px] font-medium text-slate-700">{label}</span><span className="relative block"><input type={show ? "text" : "password"} required className={cx(field, "h-11 pr-12")} {...p} /><button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-1 top-0.5 grid h-10 w-10 place-items-center text-slate-500 hover:text-slate-800">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></span>{hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}</label>;
+  return <label className="block"><span className="mb-1.5 block text-[0.8125rem] font-medium text-slate-700">{label}</span><span className="relative block"><input type={show ? "text" : "password"} required className={cx(field, "h-11 pr-12")} {...p} /><button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-1 top-0.5 grid h-10 w-10 place-items-center text-slate-500 hover:text-slate-800">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></span>{hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}</label>;
 };
 
 export const strong = (p) => p.length >= 8 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p);
@@ -59,13 +59,13 @@ export default function AuthPage({ mode }) {
   return (
     <main id="main" className="grid min-h-dvh lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-brand-navy p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
-        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-orange/25 blur-[110px]" /><div className="absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-brand-teal/20 blur-[110px]" />
+        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-orange/25 blur-[6.875rem]" /><div className="absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-brand-teal/20 blur-[6.875rem]" />
         <Link href="/" className="relative w-fit rounded-2xl bg-white p-3"><Image src="/images/logo-trim.png" alt={`${site.site_name} home`} width={317} height={185} className="h-14 w-auto" /></Link>
-        <div className="relative max-w-md"><p className="text-4xl font-bold leading-tight tracking-tight xl:text-5xl">Everything you need, from stores you can trust.</p><ul className="mt-10 space-y-5 text-[15px] text-slate-200">{[[Truck, "Cash on delivery in all 64 districts"], [ShieldCheck, "Sellers are paid only after you receive your order"], [Wallet, "Refunds go straight to your wallet"]].map(([I, t]) => <li key={t} className="flex items-center gap-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10"><I className="h-5 w-5" /></span>{t}</li>)}</ul></div>
+        <div className="relative max-w-md"><p className="text-4xl font-bold leading-tight tracking-tight xl:text-5xl">Everything you need, from stores you can trust.</p><ul className="mt-10 space-y-5 text-[0.9375rem] text-slate-200">{[[Truck, "Delivery in all 64 districts"], [ShieldCheck, "Sellers are paid only after you receive your order"], [Wallet, "Refunds go straight to your wallet"]].map(([I, t]) => <li key={t} className="flex items-center gap-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10"><I className="h-5 w-5" /></span>{t}</li>)}</ul></div>
         <p className="relative text-sm text-slate-300">© {new Date().getFullYear()} {site.site_name}</p>
       </aside>
       <div className="flex flex-col items-center justify-center px-5 py-10 sm:px-10">
-        <div className="w-full max-w-[400px]">
+        <div className="w-full max-w-[25rem]">
           <Link href="/" className="mb-8 block w-fit lg:hidden"><Image src="/images/logo-trim.png" alt={`${site.site_name} home`} width={317} height={185} className="h-14 w-auto" /></Link>
           <h1 className="text-3xl font-bold tracking-tight text-brand-navy">{title}</h1>
           <p className="mt-2 text-sm text-slate-600">{mode === "login" ? <>New here? <Link href={`/register${q}`} className={A}>Create an account</Link></> : mode === "register" ? <>Already have one? <Link href={`/login${q}`} className={A}>Sign in</Link></> : <>Remembered it? <Link href="/login" className={A}>Sign in</Link></>}</p>

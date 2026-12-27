@@ -10,8 +10,8 @@ import { useAction } from "../ui";
 import { post } from "@/app/lib/api";
 
 const COLUMNS = [
-  ["Shop", [["All products", "/shop"], ["Today's deals", "/deals"], ["China Direct", "/china-direct"], ["New arrivals", "/shop?sort=newest"]]],
-  ["Earn with us", [["Sell with us", "/sell"], ["Become a reseller", "/reseller"], ["Vendor dashboard", "/vendor/dashboard"], ["Reseller dashboard", "/reseller/dashboard"]]],
+  ["Shop", [["All products", "/shop"], ["Today's deals", "/deals"], ["China Direct", "/china-direct"], ["Coupons", "/coupons"], ["New arrivals", "/shop?sort=newest"]]],
+  ["Earn with us", [["Sell with us", "/sell"], ["Vendor rules and guide", "/partners/vendor/requirements"], ["Vendor dashboard", "/vendor/dashboard"], ["Become a reseller", "/reseller"], ["Reseller rules and guide", "/partners/reseller/requirements"], ["Reseller dashboard", "/reseller/dashboard"]]],
   ["Help", [["Track an order", "/track"], ["Returns and refunds", "/returns"], ["Payments and delivery", "/delivery"], ["Contact us", "/contact"]]],
 ];
 
@@ -19,12 +19,12 @@ export default function Footer() {
   const site = useSite();
   const [busy, run] = useAction();
   const [email, setEmail] = useState("");
-  const perks = [[Truck, "Delivery across Bangladesh", "All 64 districts"], [ShieldCheck, "Protected payments", "Sellers are paid after delivery"], [RotateCcw, `${site.return_window_days}-day returns`, "If something isn't right"], [Wallet, "Pay your way", site.online ? "Cash, card or mobile wallet" : "Cash on delivery"]];
+  const perks = [[Truck, "Delivery across Bangladesh", "All 64 districts"], [ShieldCheck, "Protected payments", "Sellers are paid after delivery"], [RotateCcw, `${site.return_window_days}-day returns`, "If something isn't right"], [Wallet, "Pay your way", site.pay?.slice(0, 2).join(", ") || "Choose at checkout"]];
   return (
     <footer className="no-print mt-auto">
-      <div className="border-y border-line bg-brand-cream"><ul className="mx-auto grid max-w-7xl grid-cols-2 gap-5 px-4 py-8 sm:px-6 lg:grid-cols-4 lg:px-8">{perks.map(([I, a, b]) => <li key={a} className="flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-brand-orange-dark shadow-sm"><I className="h-5 w-5" aria-hidden /></span><span className="min-w-0"><span className="block text-sm font-semibold text-brand-navy">{a}</span><span className="block text-xs text-slate-600">{b}</span></span></li>)}</ul></div>
+      <div className="border-y border-line bg-brand-cream"><ul className="wrap grid grid-cols-2 gap-5 py-8 lg:grid-cols-4">{perks.map(([I, a, b]) => <li key={a} className="flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-brand-orange-dark shadow-sm"><I className="h-5 w-5" aria-hidden /></span><span className="min-w-0"><span className="block text-sm font-semibold text-brand-navy">{a}</span><span className="block text-xs text-slate-600">{b}</span></span></li>)}</ul></div>
       <div className="bg-brand-navy text-slate-300">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="wrap py-12">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-6">
             <div className="lg:col-span-3 lg:pr-12">
               <p className="text-2xl font-bold tracking-tight text-white">{site.site_name}</p>
@@ -40,7 +40,7 @@ export default function Footer() {
             </div>
             {COLUMNS.map(([t, l]) => <nav key={t} aria-label={t}><h2 className="text-sm font-semibold text-white">{t}</h2><ul className="mt-4 space-y-1">{l.map(([a, h]) => <li key={h}><Link href={h} className="inline-block py-1 text-sm transition hover:text-white hover:underline">{a}</Link></li>)}</ul></nav>)}
           </div>
-          {site.online && <Image src={pay} alt="Payment methods we accept" sizes="1216px" className="mt-10 h-auto w-full rounded-2xl bg-white p-3 sm:p-5" />}
+          {site.online && <Image src={pay} alt="Payment methods we accept" sizes="100vw" className="mt-10 h-auto w-full rounded-2xl bg-white p-3 sm:p-5" />}
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs"><p>© {new Date().getFullYear()} {site.site_name}. All rights reserved.</p><p className="flex gap-4"><Link href="/terms" className="hover:text-white">Terms</Link><Link href="/privacy" className="hover:text-white">Privacy</Link></p></div>
         </div>
       </div>

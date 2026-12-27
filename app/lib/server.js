@@ -10,4 +10,10 @@ export async function get(path, revalidate = 60) {
   return (await res.json()).data;
 }
 
+// og fills in what a page's own preview details would otherwise drop from the site-wide ones.
+export async function og(details) {
+  const d = await get("/site").catch(() => null);
+  return { type: "website", locale: "en_BD", siteName: d?.site.settings.site_name || "Bilash", ...details };
+}
+
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");

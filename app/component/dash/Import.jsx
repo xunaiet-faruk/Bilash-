@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { Badge, Button, Card, Loading, PageHead, Table, useAction, useApi } from "../ui";
+import { useSite } from "../providers";
 import { taka } from "@/app/lib/format";
 import { post } from "@/app/lib/api";
 
@@ -14,7 +15,7 @@ const COLS = [
   ["price", "price", ["price", "selling_price", "sale_price"], "Required. Customer price in taka."],
   ["stock", "stock", ["stock", "quantity", "qty"], "Required. Whole number."],
   ["image", "image_url", ["image_url", "image", "images"], "Required. Photo links; separate several with |"],
-  ["wholesale", "wholesale_price", ["wholesale_price", "wholesale"], "Set it to let resellers sell the product."],
+  ["wholesale", "wholesale_price", ["wholesale_price", "wholesale"], "Set it to let resellers sell the product. Leave enough below the price for them to earn."],
   ["compare", "usual_price", ["usual_price", "compare_at_price", "old_price"], "Shown crossed out."],
   ["brand", "brand", ["brand"], "Must match a brand in the shop."],
   ["color", "color", ["color", "colour"], "For products with colors."],
@@ -44,7 +45,7 @@ async function read(file) {
   return rows.map((r) => Object.fromEntries(COLS.map(([k, , names]) => [k, String(r[names.find((n) => n in r)] ?? "").trim()])));
 }
 
-function build(rows, { cats, brands, stores, admin }) {
+function build(rows, { cats, brands, stores, admin, margin }) {
   const by = (l, n, key = "name") => l.find((x) => x[key].toLowerCase() === n.toLowerCase());
   const groups = new Map();
   rows.forEach((r, i) => { const k = `${r.title.toLowerCase()}|${r.store.toLowerCase()}`; const g = r.title ? k : `row${i}`; if (!groups.has(g)) groups.set(g, []); groups.get(g).push({ ...r, line: i + 2 }); });
@@ -58,17 +59,19 @@ function build(rows, { cats, brands, stores, admin }) {
     const images = [...new Set(g.flatMap((r) => split(r.image)))].slice(0, 12);
     if (!images.length) bad.push("Add an image link"); else if (images.some((u) => !/^https?:\/\//i.test(u))) bad.push("Image links must start with https://");
     const useColor = g.some((r) => r.color), useSize = g.some((r) => r.size);
+    const resellable = g.every((r) => r.wholesale);
     const skus = g.map((r) => {
       const price = number(r.price), stock = number(r.stock), w = r.wholesale ? number(r.wholesale) : price;
       if (!(price > 0)) bad.push(`Row ${r.line}: price is missing`);
       if (!Number.isInteger(stock) || stock < 0) bad.push(`Row ${r.line}: stock must be a whole number`);
       if (!(w >= 0 && w <= price) && price > 0) bad.push(`Row ${r.line}: wholesale is above the price`);
+      else if (resellable && price > 0 && !(w > 0 && w <= Math.round(price * (100 - margin)) / 100)) bad.push(`Row ${r.line}: wholesale must be at least ${margin}% below the price`);
       if ((useColor && !r.color) || (useSize && !r.size)) bad.push(`Row ${r.line}: color or size is missing`);
       return { id: "", code: r.code, attributes: { ...(useColor && { Color: r.color }), ...(useSize && { Size: r.size }) }, price, wholesale: w, stock, image: g.length > 1 ? split(r.image)[0] || "" : "" };
     });
     if (new Set(skus.map((s) => JSON.stringify(s.attributes))).size !== skus.length) bad.push("Rows repeat the same options");
     return { id: `${f.line}`, title: f.title, bad, status: bad.length ? "bad" : "ready", price: Math.min(...skus.map((s) => s.price)), stock: skus.reduce((a, s) => a + s.stock, 0), options: skus.length,
-      body: { title: f.title, name_bn: "", category_id: cat?.id, brand_id: brand?.id || "", short_description: "", description: f.description, compare_at_price: number(f.compare) || 0, origin: "LOCAL_BD", warranty_info: "", cod: true, resellable: g.every((r) => r.wholesale), tags: split(f.tags), images, skus, seller_id: store?.user_id || "" } };
+      body: { title: f.title, name_bn: "", category_id: cat?.id, brand_id: brand?.id || "", short_description: "", description: f.description, compare_at_price: number(f.compare) || 0, origin: "LOCAL_BD", warranty_info: "", cod: true, resellable, tags: split(f.tags), images, skus, seller_id: store?.user_id || "" } };
   });
 }
 
@@ -78,6 +81,7 @@ export default function Import({ kind }) {
   const [items, setItems] = useState(null);
   const [name, setName] = useState("");
   const [busy, run] = useAction();
+  const margin = Number(useSite().reseller_min_margin ?? 10);
   const ready = cats.data && brands.data && (!admin || stores.data);
   const cols = COLS.filter(([k]) => admin || k !== "store");
   const template = () => {
@@ -101,7 +105,7 @@ export default function Import({ kind }) {
   });
   const label = { bad: ["Needs fixing", "red"], ready: ["Ready", "blue"], saving: ["Saving", "amber"], done: ["Added", "green"], failed: ["Not added", "red"] };
   return <><PageHead title="Import products" text="Add many products from a CSV or Excel file. Nothing is saved until you press Import."><Button variant="outline" href={`/${kind}/dashboard/products`}>Back to products</Button><Button variant="outline" onClick={template} disabled={!ready}><Download className="h-4 w-4" />Download template</Button></PageHead>
-    {!ready ? <Card><Loading rows={3} /></Card> : <div className="space-y-6"><label className="relative flex cursor-pointer flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center focus-within:border-brand-orange hover:border-brand-orange"><FileSpreadsheet className="h-9 w-9 text-brand-orange-dark" /><b className="mt-3">{name || "Choose a file"}</b><span className="mt-1 text-sm text-slate-600">CSV or Excel, up to 1,000 rows and 5 MB</span><input type="file" accept=".csv,.xlsx,.xls" disabled={busy} aria-label="Choose a product file" className="absolute inset-0 cursor-pointer opacity-0" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setItems(null); setName(f.name); const r = await run(() => read(f)); if (r) setItems(build(r, { cats: cats.data, brands: brands.data, stores: stores.data?.items || [], admin })); }} /></label>
+    {!ready ? <Card><Loading rows={3} /></Card> : <div className="space-y-6"><label className="relative flex cursor-pointer flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center focus-within:border-brand-orange hover:border-brand-orange"><FileSpreadsheet className="h-9 w-9 text-brand-orange-dark" /><b className="mt-3">{name || "Choose a file"}</b><span className="mt-1 text-sm text-slate-600">CSV or Excel, up to 1,000 rows and 5 MB</span><input type="file" accept=".csv,.xlsx,.xls" disabled={busy} aria-label="Choose a product file" className="absolute inset-0 cursor-pointer opacity-0" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setItems(null); setName(f.name); const r = await run(() => read(f)); if (r) setItems(build(r, { cats: cats.data, brands: brands.data, stores: stores.data?.items || [], admin, margin })); }} /></label>
       {items ? <Card title={`${items.length} ${items.length === 1 ? "product" : "products"}, ${items.filter((i) => i.status === "done").length} added`} pad={false} action={todo.length > 0 && <Button size="sm" busy={busy} onClick={start}>Import {todo.length}</Button>}><Table rows={items} columns={[["Product", (i) => <><b className="font-semibold">{i.title || "No name"}</b>{i.bad.length > 0 && <ul className="mt-1 text-xs text-red-700">{i.bad.slice(0, 4).map((b, n) => <li key={n}>{b}</li>)}</ul>}</>], ["Options", (i) => i.options, { right: true }], ["Price", (i) => (i.price > 0 ? taka(i.price) : "–"), { right: true }], ["Stock", (i) => (i.stock >= 0 ? i.stock : "–"), { right: true }], ["Status", (i) => <Badge tone={label[i.status][1]}>{label[i.status][0]}</Badge>]]} /></Card>
         : <Card title="Columns" pad={false}><Table rows={cols.map(([id, h, , note]) => ({ id, h, note }))} columns={[["Column", (c) => <code className="text-sm font-semibold">{c.h}</code>], ["What to put in it", (c) => c.note]]} /></Card>}</div>}</>;
 }

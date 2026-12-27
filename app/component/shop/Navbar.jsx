@@ -27,12 +27,12 @@ function SearchBox({ onDone, autoFocus }) {
   const go = (href) => { setOpen(false); onDone?.(); router.push(href); };
   return (
     <form ref={box} role="search" className="relative w-full" onSubmit={(e) => { e.preventDefault(); if (open && hits[at]) go(`/product/${hits[at].slug}`); else if (q.trim()) go(`/shop?q=${encodeURIComponent(q.trim())}`); }}>
-      <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-500" aria-hidden />
+      <Search className="pointer-events-none absolute left-4 top-1/2 h-[1.125rem] w-[1.125rem] -translate-y-1/2 text-slate-500" aria-hidden />
       <input type="search" role="combobox" aria-expanded={open && hits.length > 0} aria-controls="search-hits" aria-activedescendant={at >= 0 ? `hit-${at}` : undefined} aria-label="Search products" autoFocus={autoFocus} autoComplete="off" value={q} placeholder="Search products, brands or stores"
         onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true); }}
         onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setAt((a) => Math.min(a + 1, hits.length - 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setAt((a) => Math.max(a - 1, -1)); } if (e.key === "Escape") setOpen(false); }}
         className="h-11 w-full rounded-full border border-slate-200 bg-slate-50 pl-11 pr-24 text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-brand-orange focus:bg-white focus:ring-2 focus:ring-brand-orange/20 [&::-webkit-search-cancel-button]:hidden" />
-      <button className="absolute right-1 top-1 h-9 rounded-full bg-brand-navy px-4 text-[13px] font-semibold text-white hover:bg-brand-navy-light">Search</button>
+      <button className="absolute right-1 top-1 h-9 rounded-full bg-brand-navy px-4 text-[0.8125rem] font-semibold text-white hover:bg-brand-navy-light">Search</button>
       {open && hits.length > 0 && (
         <ul id="search-hits" role="listbox" aria-label="Suggestions" className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
           {hits.map((h, i) => <li key={h.slug} id={`hit-${i}`} role="option" aria-selected={i === at} onMouseEnter={() => setAt(i)} onClick={() => go(`/product/${h.slug}`)} className={cx("flex cursor-pointer items-center gap-3 rounded-xl p-2 text-sm", i === at && "bg-slate-100")}><Thumb src={h.image} className="h-10 w-10" /><span className="min-w-0 flex-1 truncate">{h.title}</span><span className="font-semibold text-brand-navy">{taka(h.price)}</span></li>)}
@@ -84,18 +84,18 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-brand-navy focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:h-20 lg:gap-6 lg:px-8">
+      <div className="wrap flex h-16 items-center gap-3 lg:h-20 lg:gap-6">
         <Link href="/" className="shrink-0" aria-label={`${site.site_name} home`}><Image src="/images/logo-trim.png" alt="" width={317} height={185} priority className="h-10 w-auto lg:h-12" /></Link>
-        <div className="hidden max-w-md flex-1 md:block"><SearchBox /></div>
+        <div className="hidden max-w-md flex-1 wide:max-w-xl md:block"><SearchBox /></div>
         <nav aria-label="Main" className="ml-auto hidden items-center xl:flex">{links.map(([l, h]) => <Link key={h} href={h} aria-current={on(h) ? "page" : undefined} className={cx("relative px-3 py-2 text-sm font-medium transition after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand-orange after:transition-transform", on(h) ? "text-brand-orange-dark" : "text-slate-700 after:scale-x-0 hover:text-brand-orange-dark")}>{l}</Link>)}</nav>
         <div className="ml-auto flex items-center gap-1 xl:ml-0">
-          <button type="button" onClick={() => setOpen(true)} aria-label={`Open cart, ${count} items`} className="relative grid h-11 w-11 place-items-center rounded-full text-slate-800 transition hover:bg-slate-100"><ShoppingBag className="h-[22px] w-[22px]" />{count > 0 && <span className="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-orange-dark px-1 text-[11px] font-bold text-white">{count > 99 ? "99+" : count}</span>}</button>
+          <button type="button" onClick={() => setOpen(true)} aria-label={`Open cart, ${count} items`} className="relative grid h-11 w-11 place-items-center rounded-full text-slate-800 transition hover:bg-slate-100"><ShoppingBag className="h-[1.375rem] w-[1.375rem]" />{count > 0 && <span key={count} className="animate-bump absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-orange-dark px-1 text-[0.6875rem] font-bold text-white">{count > 99 ? "99+" : count}</span>}</button>
           <Account />
           <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Menu" className="grid h-11 w-11 place-items-center rounded-full hover:bg-slate-100 xl:hidden">{menu ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}</button>
         </div>
       </div>
       <div className="px-4 pb-3 md:hidden"><SearchBox /></div>
-      {menu && <nav aria-label="Mobile" className="absolute inset-x-0 top-full grid animate-fade gap-1 border-t border-slate-200 bg-white p-4 shadow-xl xl:hidden">{links.concat([["Track an order", "/track"]]).map(([l, h]) => <Link key={h} href={h} className={cx("rounded-xl px-4 py-3 text-[15px] font-medium", on(h) ? "bg-orange-50 text-brand-orange-dark" : "text-slate-800 hover:bg-slate-50")}>{l}</Link>)}</nav>}
+      {menu && <nav aria-label="Mobile" className="absolute inset-x-0 top-full grid animate-fade gap-1 border-t border-slate-200 bg-white p-4 shadow-xl xl:hidden">{links.concat([["Track an order", "/track"]]).map(([l, h]) => <Link key={h} href={h} className={cx("rounded-xl px-4 py-3 text-[0.9375rem] font-medium", on(h) ? "bg-orange-50 text-brand-orange-dark" : "text-slate-800 hover:bg-slate-50")}>{l}</Link>)}</nav>}
     </header>
   );
 }

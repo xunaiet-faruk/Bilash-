@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 import { api, del, post, put, refresh, setToken } from "@/app/lib/api";
+import { cartLink } from "@/app/lib/links";
 
 const Auth = createContext(null);
 const Cart = createContext(null);
@@ -78,13 +79,14 @@ function CartProvider({ children }) {
 
   const value = useMemo(() => {
     const items = cart?.items ?? [];
-    const change = async (sku, quantity, reseller) => {
+    const change = async (sku, quantity, reseller, link) => {
       try {
-        if (uid) { const n = ++latest.current; const c = quantity > 0 ? await put("/cart/items", { sku_id: sku, quantity, reseller }) : await del(`/cart/items/${sku}`); if (n === latest.current) setCart(c); }
+        if (uid) { const n = ++latest.current; const c = quantity > 0 ? await put("/cart/items", { sku_id: sku, quantity, reseller, ...link }) : await del(`/cart/items/${sku}`); if (n === latest.current) setCart(c); }
         else {
           const list = store.get(GUEST, []);
           const next = list.filter((i) => i.sku_id !== sku);
-          if (quantity > 0) next.push({ sku_id: sku, quantity, reseller: reseller || list.find((i) => i.sku_id === sku)?.reseller || "" });
+          const old = list.find((i) => i.sku_id === sku);
+          if (quantity > 0) next.push({ ...old, ...(reseller || !old?.reseller ? link : null), sku_id: sku, quantity, reseller: reseller || old?.reseller || "" });
           store.set(GUEST, next);
           await showGuest(next);
         }
@@ -99,7 +101,7 @@ function CartProvider({ children }) {
         const has = items.find((i) => i.sku_id === sku);
         const want = (has?.quantity ?? 0) + qty;
         if (has && want > has.stock) { toast.error(`Only ${has.stock} left in stock`); return false; }
-        const ok = await change(sku, Math.min(want, 99), reseller);
+        const ok = await change(sku, Math.min(want, 99), reseller, cartLink());
         if (ok) setOpen(true);
         return ok;
       },

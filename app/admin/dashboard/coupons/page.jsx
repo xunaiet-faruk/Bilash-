@@ -1,4 +1,4 @@
-import { Coupons } from "@/app/component/dash/Admin";
+import Coupons from "@/app/component/dash/Coupons";
 
 export const metadata = { title: "Coupons" };
-export default function Page() { return <Coupons />; }
+export default function Page() { return <Coupons kind="admin" />; }

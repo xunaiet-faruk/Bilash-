@@ -24,7 +24,7 @@ export const STATUS = {
   REJECTED: ["Rejected", "red"], SUSPENDED: ["Suspended", "red"], BLOCKED: ["Blocked", "red"], COMPLETED: ["Paid", "green"], HELD: ["On hold", "amber"], RELEASED: ["Released", "green"],
   CLAWBACKED: ["Reversed", "slate"], DISPUTED: ["Disputed", "red"], OPEN: ["Open", "amber"], ANSWERED: ["Answered", "blue"], CLOSED: ["Closed", "slate"], UNDER_REVIEW: ["Under review", "blue"], ESCALATED: ["Escalated", "red"],
   RESOLVED_CUSTOMER: ["Refunded", "green"], RESOLVED_SELLER: ["Closed for seller", "slate"], PAID: ["Paid", "green"], UNPAID: ["Unpaid", "amber"], REFUNDED: ["Refunded", "slate"], HIDDEN: ["Hidden", "slate"],
-  DRAFT: ["Draft", "slate"], NOT_SUBMITTED: ["Not submitted", "slate"], UNVERIFIED: ["Not verified", "slate"],
+  QUEUED: ["Waiting", "amber"], SENT: ["Sent", "green"], FAILED: ["Not sent", "red"], DRAFT: ["Draft", "slate"], NOT_SUBMITTED: ["Not submitted", "slate"], UNVERIFIED: ["Not verified", "slate"],
 };
 export const METHOD = { COD: "Cash on delivery", WALLET: "Wallet", SSLCOMMERZ: "Online", BKASH: "bKash", NAGAD: "Nagad", BANK: "Bank transfer" };
 
